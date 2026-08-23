@@ -1,7 +1,8 @@
 FROM php:8.3-cli-alpine
 
-RUN apk add --no-cache libzip-dev libpq-dev unzip \
-    && docker-php-ext-install zip pdo_pgsql pgsql
+RUN apk add --no-cache libzip-dev libpq-dev libpng-dev libjpeg-turbo-dev freetype-dev unzip \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install zip pdo_pgsql pgsql gd
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
