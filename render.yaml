@@ -10,6 +10,8 @@ services:
         value: production
       - key: APP_DEBUG
         value: "false"
+      - key: APP_URL
+        value: https://fichos-2-0.onrender.com
       - key: DB_CONNECTION
         value: pgsql
       - key: DB_HOST
