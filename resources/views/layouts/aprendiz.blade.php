@@ -69,6 +69,6 @@
   @yield('contenido')
 </div>
 <a href="{{ route('admin.login') }}" class="admin-link" title="Acceso equipo de bienestar">admin</a>
-@yield('scripts')
+@stack('scripts')
 </body>
 </html>

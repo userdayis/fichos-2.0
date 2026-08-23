@@ -43,12 +43,30 @@
 @endpush
 
 @push('scripts')
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="{{ asset('vendor/html5-qrcode.min.js') }}"></script>
 <script>
   const lector = new Html5Qrcode('lector');
   const resultado = document.getElementById('resultado');
   let escaneando = false;
   let pausado = false;
+
+  function errorCamara(err){
+    let mensaje = 'No pudimos acceder a la cámara.';
+    const detalle = (err && err.message ? err.message : String(err)).toLowerCase();
+
+    if (!window.isSecureContext) {
+      mensaje = 'La cámara solo funciona sobre conexión segura. Ingresa al sitio con https://';
+    } else if (detalle.includes('permission') || detalle.includes('denied') || detalle.includes('notallowed')) {
+      mensaje = 'Permiso de cámara denegado. Habilítalo en los ajustes del navegador (ícono 🔒 junto a la dirección) y vuelve a intentar.';
+    } else if (detalle.includes('notfound') || detalle.includes('no camera') || detalle.includes('devices')) {
+      mensaje = 'No encontramos ninguna cámara en este dispositivo.';
+    } else if (detalle.includes('secure') || detalle.includes('https')) {
+      mensaje = 'La cámara requiere conexión segura. Ingresa con https://';
+    }
+
+    document.getElementById('lector').innerHTML =
+      '<p style="padding:24px;color:#f0a5a5;font-size:13.5px;line-height:1.6;">📷 ' + mensaje + '</p>';
+  }
 
   function mostrarResultado(data){
     const estados = {
@@ -106,8 +124,7 @@
         );
         escaneando = true;
       } catch (err) {
-        document.getElementById('lector').innerHTML =
-          '<p style="padding:24px;color:#f0a5a5;font-size:13.5px;">No pudimos acceder a la cámara. Revisa los permisos del navegador.</p>';
+        errorCamara(err);
       }
     }
   }
