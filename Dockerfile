@@ -1,4 +1,4 @@
-FROM php:8.3-cli-alpine
+FROM php:8.4-cli-alpine
 
 RUN apk add --no-cache libzip-dev libpq-dev libpng-dev libjpeg-turbo-dev freetype-dev unzip \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
