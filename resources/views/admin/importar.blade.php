@@ -26,7 +26,7 @@
   <div class="grid-2">
     <form method="POST" action="{{ route('admin.importar.import') }}" enctype="multipart/form-data" class="panel panel-pad">
       @csrf
-      <label>Archivo CSV (máx. 2 MB)</label>
+      <label>Archivo CSV (máx. 20 MB)</label>
       <input type="file" name="csv" accept=".csv,text/csv" required style="margin-bottom:16px;">
       <button type="submit" class="btn">📥 Importar CSV</button>
     </form>

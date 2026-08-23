@@ -122,8 +122,10 @@
     const e = estados[data.estado] || estados.invalida;
     if (data.estado === 'ok') {
       sonarExito();
+      if (navigator.vibrate) navigator.vibrate(120);
     } else {
       sonarError();
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
     }
     resultado.className = 'card ' + e.clase;
     document.getElementById('r-icono').textContent = e.icono;
@@ -132,8 +134,18 @@
     resultado.classList.remove('oculto');
     if (data.estado === 'sesion_expirada') {
       document.getElementById('btn-otra').classList.add('oculto');
-      setTimeout(() => window.location.href = '{{ route("ingresar") }}', 2000);
+      setTimeout(() => window.location.href = '{{ route("ingresar") }}', 2500);
     }
+  }
+
+  function mostrarFallo(titulo, mensaje){
+    resultado.className = 'card estado-limite';
+    document.getElementById('r-icono').textContent = '📡';
+    document.getElementById('r-titulo').textContent = titulo;
+    document.getElementById('r-mensaje').textContent = mensaje;
+    resultado.classList.remove('oculto');
+    sonarError();
+    if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
   }
 
   async function registrar(codigo){
@@ -148,13 +160,38 @@
         },
         body:JSON.stringify({ codigo: codigo })
       });
-      const data = await res.json();
-      await lector.stop();
+
+      if (res.status === 419 || res.status === 401) {
+        await lector.stop().catch(() => {});
+        escaneando = false;
+        document.getElementById('lector').style.display = 'none';
+        mostrarResultado({
+          estado:'sesion_expirada',
+          mensaje:'Tu sesión expiró o quedó abierta desde antes. Te llevamos al inicio para que ingreses tu documento otra vez.'
+        });
+        return;
+      }
+
+      let data;
+      try {
+        data = await res.json();
+      } catch (e) {
+        throw new Error('respuesta_invalida');
+      }
+
+      await lector.stop().catch(() => {});
       escaneando = false;
       document.getElementById('lector').style.display = 'none';
       mostrarResultado(data);
     } catch (err) {
       pausado = false;
+      await lector.stop().catch(() => {});
+      escaneando = false;
+      document.getElementById('lector').style.display = 'none';
+      mostrarFallo(
+        'Sin conexión',
+        'No pudimos registrar el escaneo. Verifica tu internet y toca "Escanear otra mesa" para reintentar.'
+      );
     }
   }
 

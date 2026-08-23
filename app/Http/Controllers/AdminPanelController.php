@@ -66,11 +66,11 @@ class AdminPanelController extends Controller
     public function importar(Request $request)
     {
         $request->validate([
-            'csv' => 'required|file|mimes:csv,txt|max:2048',
+            'csv' => 'required|file|mimes:csv,txt|max:20480',
         ], [
             'csv.required' => 'Selecciona un archivo CSV.',
             'csv.mimes' => 'El archivo debe ser .csv',
-            'csv.max' => 'El archivo no debe superar 2 MB.',
+            'csv.max' => 'El archivo no debe superar 20 MB.',
         ]);
 
         $handle = fopen($request->file('csv')->getRealPath(), 'r');
@@ -78,13 +78,11 @@ class AdminPanelController extends Controller
             return back()->withErrors(['csv' => 'No se pudo leer el archivo.']);
         }
 
-        $creados = 0;
-        $actualizados = 0;
         $errores = [];
         $fila = 0;
-        $primera = true;
+        $validas = [];
 
-        while (($fila_datos = fgetcsv($handle, 1000, ',')) !== false) {
+        while (($fila_datos = fgetcsv($handle, 2000, ',')) !== false) {
             $fila++;
 
             if ($fila_datos === [null] || $fila_datos === []) {
@@ -93,8 +91,8 @@ class AdminPanelController extends Controller
 
             $fila_datos = array_map(fn ($v) => trim((string) $v), $fila_datos);
 
-            if ($primera) {
-                $primera = false;
+            if ($fila === 1) {
+                $fila_datos[0] = preg_replace('/^\x{FEFF}/u', '', $fila_datos[0]);
                 if (mb_strtolower($fila_datos[0]) === 'documento') {
                     continue;
                 }
@@ -109,27 +107,31 @@ class AdminPanelController extends Controller
                 continue;
             }
 
-            DB::transaction(function () use ($documento, $nombre, $ficha, &$creados, &$actualizados) {
-                $existente = Aprendiz::where('documento', $documento)->lockForUpdate()->first();
+            if (mb_strlen($documento) > 20) {
+                $errores[] = "Fila {$fila}: el documento supera 20 caracteres.";
+                continue;
+            }
 
-                if ($existente) {
-                    $existente->update([
-                        'nombre' => $nombre,
-                        'ficha' => $ficha !== '' ? $ficha : $existente->ficha,
-                    ]);
-                    $actualizados++;
-                } else {
-                    Aprendiz::create([
-                        'documento' => $documento,
-                        'nombre' => $nombre,
-                        'ficha' => $ficha !== '' ? $ficha : null,
-                    ]);
-                    $creados++;
-                }
-            });
+            $validas[$documento] = [
+                'documento' => $documento,
+                'nombre' => mb_substr($nombre, 0, 150),
+                'ficha' => $ficha !== '' ? mb_substr($ficha, 0, 30) : null,
+            ];
         }
 
         fclose($handle);
+
+        $existentes = Aprendiz::whereIn('documento', array_keys($validas))->pluck('id', 'documento');
+
+        foreach (array_chunk($validas, 250) as $lote) {
+            DB::table('aprendices')->upsert($lote, ['documento'], ['nombre', 'ficha']);
+        }
+
+        $creados = 0;
+        $actualizados = 0;
+        foreach ($validas as $documento => $_) {
+            $existentes->has($documento) ? $actualizados++ : $creados++;
+        }
 
         return redirect()->route('admin.importar.show')->with('resultado_importacion', [
             'creados' => $creados,
