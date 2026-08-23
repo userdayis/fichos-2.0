@@ -7,3 +7,9 @@ node_modules
 .phpunit.result.cache
 npm-debug.log
 yarn-error.log
+database/*.sqlite
+tests/
+storage/logs/*.log
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*

@@ -67,10 +67,11 @@ class MesasSeeder extends Seeder
         ];
 
         foreach ($mesas as $mesa) {
-            DB::table('mesas')->updateOrInsert(
-                ['id' => $mesa['id']],
-                $mesa
-            );
+            $existe = DB::table('mesas')->where('id', $mesa['id'])->exists();
+
+            if (!$existe) {
+                DB::table('mesas')->insert($mesa);
+            }
         }
     }
 }
