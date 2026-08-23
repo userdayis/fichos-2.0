@@ -50,6 +50,49 @@
   let escaneando = false;
   let pausado = false;
 
+  /* ===== Sonidos ===== */
+  let audioCtx = null;
+  function asegurarAudio(){
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      audioCtx = new Ctx();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  document.addEventListener('touchstart', asegurarAudio, { once:true });
+  document.addEventListener('click', asegurarAudio, { once:true });
+
+  function tono(freq, inicio, duracion, tipo, volumen){
+    const ctx = audioCtx;
+    if (!ctx || ctx.state !== 'running') return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t = ctx.currentTime + inicio;
+    osc.type = tipo || 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(volumen || 0.22, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + duracion + 0.05);
+  }
+
+  function sonarExito(){
+    asegurarAudio();
+    tono(880.00, 0.00, 0.14);          /* La5 */
+    tono(1318.51, 0.11, 0.28);         /* Mi6 */
+  }
+
+  function sonarError(){
+    asegurarAudio();
+    tono(392.00, 0.00, 0.16, 'triangle', 0.18);   /* Sol4 */
+    tono(261.63, 0.16, 0.26, 'triangle', 0.18);   /* Do4 */
+  }
+
   function errorCamara(err){
     let mensaje = 'No pudimos acceder a la cámara.';
     const detalle = (err && err.message ? err.message : String(err)).toLowerCase();
@@ -77,6 +120,11 @@
       sesion_expirada:{ icono:'🔒', clase:'estado-limite', titulo:'Sesión expirada' }
     };
     const e = estados[data.estado] || estados.invalida;
+    if (data.estado === 'ok') {
+      sonarExito();
+    } else {
+      sonarError();
+    }
     resultado.className = 'card ' + e.clase;
     document.getElementById('r-icono').textContent = e.icono;
     document.getElementById('r-titulo').textContent = e.titulo;
