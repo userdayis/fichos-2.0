@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escaneo de mesas — Día del Aprendiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --forest:#12271B; --forest-2:#1B3A26; --cream:#F6F1E4; --cream-dim:#EAE2CC;
+    --amber:#E7A93C; --amber-ink:#7A5417; --ok:#3C8F5C; --ok-bg:#E4F1E7;
+    --err:#B4472E; --err-bg:#F5E3DD; --warn:#C77A2E; --warn-bg:#F3E4D2;
+    --ink:#1C2A20; --ink-soft:#5B6B60;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:radial-gradient(circle at 20% 10%, rgba(231,169,60,0.08), transparent 40%), var(--forest);
+    color:var(--cream); font-family:'Inter',sans-serif; min-height:100vh; padding:32px 16px 80px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+  header.page{text-align:center;margin-bottom:8px;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin-bottom:10px;}
+  h1.title{font-family:'Sora',sans-serif;font-weight:800;font-size:clamp(26px,4vw,40px);margin:0 0 6px;letter-spacing:-0.01em;}
+  p.sub{color:rgba(246,241,228,0.65);font-size:14.5px;max-width:540px;margin:0 auto 40px;}
+  .tabs{display:flex;justify-content:center;gap:8px;margin-bottom:44px;flex-wrap:wrap;}
+  .tab{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.04em;background:rgba(246,241,228,0.06);border:1px solid rgba(246,241,228,0.14);color:rgba(246,241,228,0.75);padding:9px 16px;border-radius:100px;cursor:pointer;transition:all .2s ease;}
+  .tab.active{background:var(--amber);border-color:var(--amber);color:var(--forest);font-weight:700;}
+  .stage{display:flex;gap:36px;justify-content:center;align-items:flex-start;flex-wrap:wrap;}
+  .screen{display:none;} .screen.active{display:flex;justify-content:center;width:100%;}
+  .phone{width:320px;background:#0B1712;border-radius:38px;padding:12px;box-shadow:0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px rgba(246,241,228,0.06);}
+  .phone-screen{background:var(--forest-2);border-radius:28px;overflow:hidden;min-height:620px;position:relative;display:flex;flex-direction:column;}
+  .notch{width:90px;height:22px;background:#0B1712;border-radius:0 0 16px 16px;margin:0 auto;position:relative;z-index:5;}
+  .app-body{padding:24px 20px 28px;flex:1;display:flex;flex-direction:column;}
+  .brand-row{display:flex;align-items:center;gap:8px;margin-bottom:22px;}
+  .brand-dot{width:9px;height:9px;border-radius:50%;background:var(--amber);}
+  .brand-name{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(246,241,228,0.55);}
+  .app-h{font-family:'Sora',sans-serif;font-size:19px;font-weight:700;margin:0 0 4px;color:var(--cream);}
+  .app-p-mini{color:rgba(246,241,228,0.5);font-size:12.5px;margin:0 0 18px;}
+
+  /* progress card */
+  .progress-card{background:rgba(246,241,228,0.06);border:1px solid rgba(246,241,228,0.12);border-radius:14px;padding:16px;margin-bottom:14px;}
+  .progress-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+  .progress-label{font-family:'Sora',sans-serif;font-weight:700;font-size:14px;}
+  .badge{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.05em;padding:4px 9px;border-radius:100px;}
+  .badge.ok{background:var(--ok-bg);color:var(--ok);}
+  .badge.pending{background:rgba(231,169,60,0.16);color:var(--amber);}
+  .progress-sub{font-size:11.5px;color:rgba(246,241,228,0.45);}
+  .dots-row{display:flex;gap:6px;margin-top:10px;}
+  .dot-slot{flex:1;height:6px;border-radius:4px;background:rgba(246,241,228,0.1);}
+  .dot-slot.filled{background:var(--amber);}
+
+  .mesa-list{margin-top:4px;}
+  .mesa-item{display:flex;align-items:center;justify-content:space-between;padding:11px 4px;border-bottom:1px solid rgba(246,241,228,0.08);}
+  .mesa-item:last-child{border-bottom:none;}
+  .mesa-name{font-size:13px;font-weight:600;}
+  .mesa-tag{font-family:'JetBrains Mono',monospace;font-size:9px;color:rgba(246,241,228,0.4);letter-spacing:.05em;}
+  .mesa-check{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;}
+  .mesa-check.done{background:var(--ok);color:white;}
+  .mesa-check.empty{border:1.5px solid rgba(246,241,228,0.25);}
+
+  .btn-primary{background:var(--amber);color:var(--forest);border:none;padding:16px;border-radius:12px;font-family:'Sora',sans-serif;font-weight:700;font-size:14.5px;text-align:center;cursor:pointer;margin-top:auto;}
+
+  /* scan screen */
+  .scan-frame{aspect-ratio:1;border-radius:16px;background:linear-gradient(rgba(231,169,60,0.06),rgba(231,169,60,0.06)),repeating-linear-gradient(0deg, rgba(246,241,228,0.04) 0 1px, transparent 1px 22px),repeating-linear-gradient(90deg, rgba(246,241,228,0.04) 0 1px, transparent 1px 22px);border:2px solid var(--amber);position:relative;margin-bottom:16px;}
+  .scan-frame .corner{position:absolute;width:22px;height:22px;border-color:var(--amber);}
+  .scan-frame .tl{top:-2px;left:-2px;border-top:3px solid;border-left:3px solid;border-radius:8px 0 0 0;}
+  .scan-frame .tr{top:-2px;right:-2px;border-top:3px solid;border-right:3px solid;border-radius:0 8px 0 0;}
+  .scan-frame .bl{bottom:-2px;left:-2px;border-bottom:3px solid;border-left:3px solid;border-radius:0 0 0 8px;}
+  .scan-frame .br{bottom:-2px;right:-2px;border-bottom:3px solid;border-right:3px solid;border-radius:0 0 8px 0;}
+  .scan-line{position:absolute;left:8%;right:8%;top:46%;height:2px;background:var(--amber);box-shadow:0 0 12px 2px rgba(231,169,60,0.6);border-radius:2px;}
+  .scan-hint{text-align:center;font-size:13px;color:rgba(246,241,228,0.6);margin-bottom:18px;line-height:1.5;}
+  .scan-hint b{color:var(--cream);}
+
+  /* result screen */
+  .result-card{border-radius:14px;padding:20px 18px 22px;margin-bottom:16px;text-align:center;}
+  .result-card.ok{background:var(--ok-bg);color:var(--ink);}
+  .result-card.err{background:var(--err-bg);color:var(--ink);}
+  .result-card.warn{background:var(--warn-bg);color:var(--ink);}
+  .r-icon{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:22px;color:white;}
+  .r-icon.ok{background:var(--ok);} .r-icon.err{background:var(--err);} .r-icon.warn{background:var(--warn);}
+  .r-title{font-family:'Sora',sans-serif;font-weight:800;font-size:16.5px;margin-bottom:5px;}
+  .r-detail{font-size:12.5px;color:var(--ink-soft);line-height:1.5;}
+  .toggle-result{display:flex;gap:6px;margin-top:auto;}
+  .toggle-result button{flex:1;font-family:'JetBrains Mono',monospace;font-size:9.5px;padding:9px 4px;border-radius:8px;border:1px solid rgba(246,241,228,0.18);background:rgba(246,241,228,0.05);color:rgba(246,241,228,0.7);cursor:pointer;}
+  .toggle-result button.sel{background:var(--amber);color:var(--forest);border-color:var(--amber);font-weight:700;}
+  .caption{text-align:center;font-family:'JetBrains Mono',monospace;font-size:11px;color:rgba(246,241,228,0.4);margin-top:14px;letter-spacing:.04em;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="page">
+    <div class="eyebrow">Día del Aprendiz · Escaneo por mesas</div>
+    <h1 class="title">Escanea tu mesa</h1>
+    <p class="sub">Boceto de las 3 pantallas: resumen de progreso, cámara escaneando el QR fijo de la mesa, y resultado de la validación.</p>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-screen="1">01 · Mi progreso</div>
+    <div class="tab" data-screen="2">02 · Escanear mesa</div>
+    <div class="tab" data-screen="3">03 · Resultado</div>
+  </div>
+
+  <div class="stage">
+
+    <!-- SCREEN 1: progreso -->
+    <div class="screen active" id="screen-1">
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="notch"></div>
+          <div class="app-body">
+            <div class="brand-row"><div class="brand-dot"></div><div class="brand-name">Día del Aprendiz</div></div>
+            <div class="app-h">Hola, Dayam</div>
+            <div class="app-p-mini">Doc. 10.45X.XX8 · Ficha 3147211</div>
+
+            <div class="progress-card">
+              <div class="progress-row">
+                <div class="progress-label">🍽 Alimentación</div>
+                <div class="badge pending">OBLIGATORIA</div>
+              </div>
+              <div class="progress-sub">Aún no la has escaneado</div>
+            </div>
+
+            <div class="progress-card">
+              <div class="progress-row">
+                <div class="progress-label">Actividades electivas</div>
+                <div class="badge ok">1 DE 2</div>
+              </div>
+              <div class="dots-row">
+                <div class="dot-slot filled"></div>
+                <div class="dot-slot"></div>
+              </div>
+              <div class="mesa-list" style="margin-top:12px;">
+                <div class="mesa-item">
+                  <div><div class="mesa-name">Mesa de Bienestar</div><div class="mesa-tag">ELECTIVA</div></div>
+                  <div class="mesa-check done">✓</div>
+                </div>
+                <div class="mesa-item">
+                  <div><div class="mesa-name">Mesa de Deportes</div><div class="mesa-tag">ELECTIVA</div></div>
+                  <div class="mesa-check empty"></div>
+                </div>
+                <div class="mesa-item">
+                  <div><div class="mesa-name">Mesa de Cultura</div><div class="mesa-tag">ELECTIVA</div></div>
+                  <div class="mesa-check empty"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="btn-primary">📷 Escanear QR de una mesa</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: escaneando -->
+    <div class="screen" id="screen-2">
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="notch"></div>
+          <div class="app-body">
+            <div class="brand-row"><div class="brand-dot"></div><div class="brand-name">Escaneando</div></div>
+            <div class="scan-frame">
+              <div class="corner tl"></div><div class="corner tr"></div>
+              <div class="corner bl"></div><div class="corner br"></div>
+              <div class="scan-line"></div>
+            </div>
+            <div class="scan-hint">Apunta la cámara al código QR<br>ubicado en <b>la mesa</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: resultado -->
+    <div class="screen" id="screen-3">
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="notch"></div>
+          <div class="app-body">
+            <div class="brand-row"><div class="brand-dot"></div><div class="brand-name">Resultado</div></div>
+
+            <div class="result-card ok" id="resultCard">
+              <div class="r-icon ok" id="resultIcon">✓</div>
+              <div class="r-title" id="resultTitle">¡Registrado en Mesa de Deportes!</div>
+              <div class="r-detail" id="resultDetail">Ahora tienes 2 de 2 electivas completadas.</div>
+            </div>
+
+            <div class="toggle-result">
+              <button class="sel" onclick="showResult('ok')">Válido</button>
+              <button onclick="showResult('dup')">Ya escaneada</button>
+              <button onclick="showResult('max')">Límite (2/2)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div class="caption">Boceto de referencia · los datos mostrados son de ejemplo</div>
+</div>
+
+<script>
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('screen-'+tab.dataset.screen).classList.add('active');
+    });
+  });
+
+  function showResult(type){
+    document.querySelectorAll('.toggle-result button').forEach(b=>b.classList.remove('sel'));
+    event.target.classList.add('sel');
+    const card = document.getElementById('resultCard');
+    const icon = document.getElementById('resultIcon');
+    const title = document.getElementById('resultTitle');
+    const detail = document.getElementById('resultDetail');
+    if(type==='ok'){
+      card.className='result-card ok'; icon.className='r-icon ok'; icon.textContent='✓';
+      title.textContent='¡Registrado en Mesa de Deportes!';
+      detail.textContent='Ahora tienes 2 de 2 electivas completadas.';
+    } else if(type==='dup'){
+      card.className='result-card warn'; icon.className='r-icon warn'; icon.textContent='!';
+      title.textContent='Ya escaneaste esta mesa';
+      detail.textContent='Esta mesa ya está registrada en tu progreso. Elige otra si aún te falta.';
+    } else {
+      card.className='result-card err'; icon.className='r-icon err'; icon.textContent='✕';
+      title.textContent='Ya completaste tus electivas';
+      detail.textContent='Alcanzaste el máximo de 2 mesas electivas. Solo te falta Alimentación si aún no la reclamas.';
+    }
+  }
+</script>
+</body>
+</html>

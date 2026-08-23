@@ -1,0 +1,118 @@
+@extends('layouts.aprendiz')
+
+@section('titulo', 'Escanear Mesa · Fichos')
+
+@section('contenido')
+  <div class="topbar">
+    <a href="{{ route('progreso') }}" style="font-family:monospace;font-size:11px;color:rgba(246,241,228,.45);text-decoration:none;">← PROGRESO</a>
+    <form method="POST" action="{{ route('salir') }}">
+      @csrf
+      <button type="submit" class="salir">SALIR ✕</button>
+    </form>
+  </div>
+
+  <div class="eyebrow">Escanear mesa</div>
+  <h1>Apunta la cámara</h1>
+  <p class="sub">Enfoca el código QR ubicado en la mesa.</p>
+
+  <div id="lector"></div>
+
+  <div id="resultado" class="card oculto">
+    <div id="r-icono" class="icono"></div>
+    <strong id="r-titulo" style="font-size:17px;"></strong>
+    <p id="r-mensaje" style="font-size:13.5px;line-height:1.5;color:rgba(246,241,228,.75);text-align:center;"></p>
+    <div class="acciones">
+      <button type="button" class="btn" id="btn-otra">📷 Escanear otra mesa</button>
+      <a href="{{ route('progreso') }}" class="btn secundario">Ver mi progreso</a>
+    </div>
+  </div>
+@endsection
+
+@push('styles')
+<style>
+  #lector{width:100%;border-radius:14px;overflow:hidden;background:#000;}
+  #lector video{border-radius:14px !important;}
+  .oculto{display:none;}
+  #resultado{align-items:center;text-align:center;margin-top:16px;}
+  .icono{font-size:44px;}
+  .acciones{display:flex;flex-direction:column;gap:10px;width:100%;}
+  .estado-ok{border-color:rgba(60,143,92,.5);}
+  .estado-duplicada{border-color:rgba(231,169,60,.55);}
+  .estado-limite,.estado-invalida{border-color:rgba(220,80,80,.45);}
+</style>
+@endpush
+
+@push('scripts')
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+  const lector = new Html5Qrcode('lector');
+  const resultado = document.getElementById('resultado');
+  let escaneando = false;
+  let pausado = false;
+
+  function mostrarResultado(data){
+    const estados = {
+      ok:          { icono:'✅', clase:'estado-ok',        titulo:'¡Registrado!' },
+      duplicada:   { icono:'⚠️', clase:'estado-duplicada', titulo:'Ya la has escaneado' },
+      limite:      { icono:'🚫', clase:'estado-limite',    titulo:'Límite alcanzado' },
+      invalida:    { icono:'❌', clase:'estado-invalida', titulo:'QR inválido' },
+      sesion_expirada:{ icono:'🔒', clase:'estado-limite', titulo:'Sesión expirada' }
+    };
+    const e = estados[data.estado] || estados.invalida;
+    resultado.className = 'card ' + e.clase;
+    document.getElementById('r-icono').textContent = e.icono;
+    document.getElementById('r-titulo').textContent = e.titulo;
+    document.getElementById('r-mensaje').textContent = data.mensaje || '';
+    resultado.classList.remove('oculto');
+    if (data.estado === 'sesion_expirada') {
+      document.getElementById('btn-otra').classList.add('oculto');
+      setTimeout(() => window.location.href = '{{ route("ingresar") }}', 2000);
+    }
+  }
+
+  async function registrar(codigo){
+    pausado = true;
+    try {
+      const res = await fetch('{{ route("participaciones.store") }}', {
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          'X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content,
+          'Accept':'application/json'
+        },
+        body:JSON.stringify({ codigo: codigo })
+      });
+      const data = await res.json();
+      await lector.stop();
+      escaneando = false;
+      document.getElementById('lector').style.display = 'none';
+      mostrarResultado(data);
+    } catch (err) {
+      pausado = false;
+    }
+  }
+
+  async function iniciar(){
+    document.getElementById('lector').style.display = '';
+    resultado.classList.add('oculto');
+    pausado = false;
+    if (!escaneando) {
+      try {
+        await lector.start(
+          { facingMode:'environment' },
+          { fps:10, qrbox:{ width:230, height:230 } },
+          (texto) => { if (!pausado && texto) registrar(texto); },
+          () => {}
+        );
+        escaneando = true;
+      } catch (err) {
+        document.getElementById('lector').innerHTML =
+          '<p style="padding:24px;color:#f0a5a5;font-size:13.5px;">No pudimos acceder a la cámara. Revisa los permisos del navegador.</p>';
+      }
+    }
+  }
+
+  document.getElementById('btn-otra').addEventListener('click', iniciar);
+  iniciar();
+</script>
+@endpush
