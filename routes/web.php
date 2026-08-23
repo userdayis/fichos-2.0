@@ -13,6 +13,8 @@ Route::get('/', function () {
     return redirect()->route('ingresar');
 })->name('inicio');
 
+Route::get('/ping', fn () => response('ok', 200));
+
 Route::get('/ingresar', [AprendizAuthController::class, 'showIngresar'])->name('ingresar');
 Route::post('/ingresar', [AprendizAuthController::class, 'ingresar'])->name('ingresar.post');
 Route::post('/salir', [AprendizAuthController::class, 'salir'])->name('salir');

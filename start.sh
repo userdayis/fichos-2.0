@@ -14,4 +14,12 @@ fi
 php artisan migrate --force
 php artisan db:seed --force
 
-exec php artisan serve --host=0.0.0.0 --port="${PORT:-8080}"
+# Auto-ping cada 10 min para que Render no duerma el servicio (plan free)
+(
+  while true; do
+    sleep 600
+    wget -q -O /dev/null "http://127.0.0.1:${PORT:-8080}/ping" || true
+  done
+) &
+
+php artisan serve --host=0.0.0.0 --port="${PORT:-8080}"
