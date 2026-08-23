@@ -1,13 +1,14 @@
 #!/bin/sh
 set -e
 
-if [ -z "$DB_DATABASE" ]; then
-  export DB_DATABASE=/var/www/html/database/database.sqlite
-fi
-
-mkdir -p "$(dirname "$DB_DATABASE")"
-if [ ! -f "$DB_DATABASE" ]; then
-  touch "$DB_DATABASE"
+if [ "$DB_CONNECTION" = "sqlite" ] || [ -z "$DB_CONNECTION" ]; then
+  if [ -z "$DB_DATABASE" ]; then
+    export DB_DATABASE=/var/www/html/database/database.sqlite
+  fi
+  mkdir -p "$(dirname "$DB_DATABASE")"
+  if [ ! -f "$DB_DATABASE" ]; then
+    touch "$DB_DATABASE"
+  fi
 fi
 
 php artisan migrate --force
