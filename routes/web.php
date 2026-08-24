@@ -13,7 +13,9 @@ Route::get('/', function () {
     return redirect()->route('ingresar');
 })->name('inicio');
 
-Route::get('/ping', fn () => response('ok', 200));
+Route::get('/ping', function () {
+    return response('ok')->header('X-Deploy', substr(getenv('RENDER_GIT_COMMIT') ?: 'local', 0, 7));
+});
 
 Route::get('/ingresar', [AprendizAuthController::class, 'showIngresar'])->name('ingresar');
 Route::post('/ingresar', [AprendizAuthController::class, 'ingresar'])->name('ingresar.post');
